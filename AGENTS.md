@@ -101,6 +101,17 @@ Do not rewrite a confirmed requirement merely because the current implementation
 
 `docs/old/` is historical material and should not be refreshed to look current.
 
+## Shared development guidance (PV3)
+
+BeLib owns its product requirements, schema, architecture, implementation, and acceptance criteria. Personal Vault v3 (`hiroyuki9614/personal-vault-v3`, PV3) owns reusable development guidance and private cross-project knowledge; it does not replace BeLib's source of truth.
+
+- For each new non-trivial feature, bug fix, refactor, architecture decision, release preflight, or incident recovery, consult PV3 before implementation when the existing caller has authorized access. Start with its root `AGENTS.md`; read only the task-relevant public contracts (interfaces within PV3) or guidance, and narrowly search prior decisions/lessons when they could materially affect the task. Skip this lookup for minor/local edits or routine questions.
+- Use the current authorized PV3 revision's `core/machine/main/skill_router.py` in dry-run mode according to `core/machine/policies/skill-orchestration.json` when available. Supply the actual phase and material signals; resolve only selected Skills through `core/machine/indexes/shared-skill-bindings.json` and their canonical shared source in hr-vault. Reuse the same revision and already-read guidance within the task unless a relevant change requires a refresh. If the router cannot run, consult the applicable policy/bindings directly when available; never invent a routing result.
+- Consult PV3 delegation, verification, and Measurement contracts only when applicable. Use existing authorized telemetry or delegation paths, if available; do not add new runtime dependencies, grant authority, bypass repository checks, or persist raw prompts, private content, credentials, or secrets. Preserve explicitly assigned experiment/control or isolated execution boundaries.
+- PV3 is a private repository; never copy its private contents, personal records, infrastructure details, or credentials into BeLib, PRs, logs, or public artifacts. Use only existing authorized access. Do not request broader permissions or install a new integration merely to load guidance.
+- If PV3 or a selected Skill is unavailable, continue safe repository-local work using BeLib's own rules and report the unavailable reference briefly. Stop only the affected operation when missing guidance is material to its safety, authorization, or acceptance. Do not waive existing tests, release gates, or access controls.
+- At completion, briefly identify materially applied shared guidance and any unavailable reference in the normal task summary. Do not create separate reports, duplicate canonical documents, mandatory reviews, or handoffs solely because PV3 was consulted.
+
 ## Development policy
 
 ### One feature, one meaningful verification
