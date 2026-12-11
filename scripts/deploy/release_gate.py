@@ -625,6 +625,7 @@ def _verify_pr_review(api: GitHubAPI, pull: dict, release_workflow_id: int) -> N
     merged_at = _parse_github_timestamp(pull.get("merged_at"))
     reviews = _pull_request_reviews(api, int(pull["number"]))
     latest_by_user: dict[str, dict] = {}
+    latest_by_user_before_merge: dict[str, dict] = {}
     review_times: dict[int, datetime] = {}
     for review in reviews:
         reviewer = review.get("user", {}).get("login")
@@ -639,17 +640,24 @@ def _verify_pr_review(api: GitHubAPI, pull: dict, release_workflow_id: int) -> N
         previous = latest_by_user.get(reviewer)
         if previous is None or submitted_at >= review_times[id(previous)]:
             latest_by_user[reviewer] = review
+        if submitted_at < merged_at:
+            previous_before_merge = latest_by_user_before_merge.get(reviewer)
+            if (
+                previous_before_merge is None
+                or submitted_at >= review_times[id(previous_before_merge)]
+            ):
+                latest_by_user_before_merge[reviewer] = review
     if any(
         review.get("state") == "CHANGES_REQUESTED"
-        for review in latest_by_user.values()
+        for review in (*latest_by_user.values(), *latest_by_user_before_merge.values())
     ):
         raise GateError("A non-author reviewer has requested changes that remain unresolved")
 
     approved = any(
         review.get("state") == "APPROVED"
         and review.get("commit_id", "").lower() == head_sha
-        and review_times[id(review)] < merged_at
-        for review in latest_by_user.values()
+        and latest_by_user.get(reviewer) is review
+        for reviewer, review in latest_by_user_before_merge.items()
     )
     if not approved:
         _verify_solo_owner_policy(api, pull, head_sha, reviews, merged_at)
